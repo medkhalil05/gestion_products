@@ -3,12 +3,16 @@ package com.example.gestion_products.config;
 
 import java.io.File;
 
+import javax.sql.DataSource;
+
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.job.parameters.RunIdIncrementer;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
+import org.springframework.batch.infrastructure.item.database.JdbcBatchItemWriter;
+import org.springframework.batch.infrastructure.item.database.builder.JdbcBatchItemWriterBuilder;
 import org.springframework.batch.infrastructure.item.file.FlatFileItemReader;
 import org.springframework.batch.infrastructure.item.file.FlatFileItemWriter;
 import org.springframework.batch.infrastructure.item.file.builder.FlatFileItemReaderBuilder;
@@ -50,7 +54,7 @@ public class BatchConfiguration {
     }
     
     // 3. WRITER - Écrit dans un fichier CSV de sortie
-   @Bean
+    @Bean
     public FlatFileItemWriter<Product> writer() {
         File outputFile = new File("output/products-output.csv");
         
@@ -71,6 +75,15 @@ public class BatchConfiguration {
             .headerCallback(writer -> writer.write("id,name,price,category"))
             .build();
     }
+
+     @Bean
+    public JdbcBatchItemWriter<Product> databaseWriter(DataSource dataSource) {
+        return new JdbcBatchItemWriterBuilder<Product>()
+            .dataSource(dataSource)
+            .sql("INSERT INTO products (id, name, price, category) VALUES (:id, :name, :price, :category)")
+            .beanMapped()
+            .build();
+    }
     
     // 4. STEP - Définit une étape du Job
     @Bean
@@ -78,12 +91,14 @@ public class BatchConfiguration {
                       PlatformTransactionManager transactionManager,
                       FlatFileItemReader<Product> reader,
                       ProductProcessor processor,
-                      FlatFileItemWriter<Product> writer) {
+                      FlatFileItemWriter<Product> writer,
+                      JdbcBatchItemWriter<Product> databaseWriter) {
         return new StepBuilder("step1", jobRepository)
             .<Product, Product>chunk(3) // Traite 3 items à la fois
             .reader(reader)
             .processor(processor)
             .writer(writer)
+            .writer(databaseWriter)
             .build();
     }
     
