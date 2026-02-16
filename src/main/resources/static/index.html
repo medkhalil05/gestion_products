@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spring Batch Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .delete-btn {
+            background-color: #f44336;
+        }
+        .delete-btn:hover {
+            background-color: #da190b;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        h1 {
+            color: #333;
+        }
+        .stats {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #e3f2fd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Spring Batch Dashboard</h1>
+        
+        <div class="stats" id="stats">
+            <strong>Produits en base:</strong> <span id="productCount">-</span>
+        </div>
+        
+        <div>
+            <button onclick="startJob()">▶️ Lancer le Job</button>
+            <button onclick="getProducts()">📦 Voir les Produits</button>
+            <button onclick="getCount()">🔢 Compter</button>
+            <button onclick="deleteAll()" class="delete-btn">🗑️ Supprimer Tout</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+        
+        // Charger le compte au démarrage
+        window.onload = () => getCount();
+        
+        function showResult(data) {
+            document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        }
+        
+        async function startJob() {
+            try {
+                const response = await fetch(`${API_BASE}/batch/start`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                showResult(data);
+                getCount(); // Rafraîchir le compteur
+            } catch (error) {
+                showResult({ error: error.message });
+            }
+        }
+        
+        async function getProducts() {
+            try {
+                const response = await fetch(`${API_BASE}/products`);
+                const data = await response.json();
+                showResult(data);
+            } catch (error) {
+                showResult({ error: error.message });
+            }
+        }
+        
+        async function getCount() {
+            try {
+                const response = await fetch(`${API_BASE}/products/count`);
+                const data = await response.json();
+                document.getElementById('productCount').textContent = data.count;
+                showResult(data);
+            } catch (error) {
+                showResult({ error: error.message });
+            }
+        }
+        
+        async function deleteAll() {
+            if (confirm('Êtes-vous sûr de vouloir supprimer tous les produits ?')) {
+                try {
+                    const response = await fetch(`${API_BASE}/products`, {
+                        method: 'DELETE'
+                    });
+                    const data = await response.json();
+                    showResult(data);
+                    getCount(); // Rafraîchir le compteur
+                } catch (error) {
+                    showResult({ error: error.message });
+                }
+            }
+        }
+    </script>
+</body>
+</html>

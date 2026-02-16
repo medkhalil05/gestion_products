@@ -61,4 +61,12 @@ public class ProductController {
         productRepository.deleteAll();
         return ResponseEntity.ok("Tous les produits ont été supprimés");
     }
+
+    // lancer le batch manuallement
+    @PostMapping("/run-batch")
+    public ResponseEntity<String> runBatch() {
+        // Ici, vous pouvez injecter votre JobLauncher et Job pour lancer le batch
+        
+        return ResponseEntity.ok("Batch lancé (implémentation à faire)");
+    }    
 }
